@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ETH Savings Simulation DApp</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+  <h2>💸 Send ETH with MetaMask</h2>
+
+  <label for="recipient">Recipient Address:</label><br>
+  <input type="text" id="recipient" placeholder="0x..." size="60"><br><br>
+
+  <label for="amount">Amount (ETH):</label><br>
+  <input type="text" id="amount" placeholder="e.g. 0.05"><br><br>
+
+  <button onclick="sendEther()">Send ETH</button>
+  <p id="sendStatus"></p>
+
+  <hr>
+
+  <h2>🏦 Payout to Savings Accounts</h2>
+
+  <label for="account1">Savings Account 1:</label><br>
+  <input type="text" id="account1" placeholder="0x..." size="60"><br><br>
+
+  <label for="account2">Savings Account 2:</label><br>
+  <input type="text" id="account2" placeholder="0x..." size="60"><br><br>
+
+  <label for="account3">Savings Account 3:</label><br>
+  <input type="text" id="account3" placeholder="0x..." size="60"><br><br>
+
+  <label for="baseAmount">Base Amount per Account (ETH):</label><br>
+  <input type="text" id="baseAmount" placeholder="e.g. 0.1"><br><br>
+
+  <button onclick="payout()">Send Payouts</button>
+  <p id="payoutStatus"></p>
+
+  <script>
+    async function sendEther() {
+      const recipient = document.getElementById("recipient").value;
+      const amount = document.getElementById("amount").value;
+      const status = document.getElementById("sendStatus");
+
+      if (!window.ethereum) {
+        status.innerText = "MetaMask not detected!";
+        return;
+      }
+
+      try {
+        await window.ethereum.request({ method: "eth_requestAccounts" });
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+
+        const tx = await signer.sendTransaction({
+          to: recipient,
+          value: ethers.utils.parseEther(amount),
+        });
+
+        status.innerText = "Transaction sent... waiting for confirmation...";
+        await tx.wait();
+        status.innerText = `✅ Success! Tx Hash: ${tx.hash}`;
+      } catch (err) {
+        console.error(err);
+        status.innerText = `❌ Error: ${err.message}`;
+      }
+    }
+
+    async function payout() {
+      const account1 = document.getElementById("account1").value;
+      const account2 = document.getElementById("account2").value;
+      const account3 = document.getElementById("account3").value;
+      const baseAmount = document.getElementById("baseAmount").value;
+      const status = document.getElementById("payoutStatus");
+
+      if (!window.ethereum) {
+        status.innerText = "MetaMask not detected!";
+        return;
+      }
+
+      try {
+        await window.ethereum.request({ method: "eth_requestAccounts" });
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+
+        const savingsAccounts = [account1, account2, account3];
+        const bonusMultiplier = 0.5;
+        const totalTxs = [];
+
+        for (const acc of savingsAccounts) {
+          const totalAmount = ethers.utils.parseEther(
+            (parseFloat(baseAmount) * bonusMultiplier).toString()
+          );
+
+          const tx = await signer.sendTransaction({
+            to: acc,
+            value: totalAmount,
+          });
+
+          status.innerText = `Sending to ${acc}...`;
+          await tx.wait();
+          totalTxs.push(`✅ Sent to ${acc} | Tx Hash: ${tx.hash}`);
+        }
+
+        status.innerHTML = totalTxs.join("<br>");
+      } catch (err) {
+        console.error(err);
+        status.innerText = `❌ Error: ${err.message}`;
+      }
+    }
+  </script>
+</body>
+</html>
